@@ -53,11 +53,11 @@ RUN chmod 0755 /usr/local/bin/letapis-entrypoint /usr/local/bin/health-gate \
     /usr/local/bin/preload-weights
 
 # The deployment shape, pinned by env because env wins over the config file
-# (config.py merges env over yaml): the compose environment decides the listen
-# address, the compose mount decides where the spool lives. A host config that
+# (config.py merges env over yaml): the container's environment decides the listen
+# address, the volume decides where the spool lives. A host config that
 # left spool relative ("data/spool") would resolve under /app and lose every
 # task on the next recreate — the spool must land exactly on the mounted volume.
-# HF_HOME points the weight cache at /hf-cache, the volume compose mounts from
+# HF_HOME points the weight cache at /hf-cache, the volume mounted from
 # the host: the standard PDF pipeline pulls its layout weights on first use, and
 # a cache inside the container filesystem would be wiped by every --force-recreate.
 ENV PATH="/app/.venv/bin:${PATH}" \

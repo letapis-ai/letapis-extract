@@ -310,22 +310,7 @@ read, and small pictures in a PDF, under 1 or 2 % of the page.
 The image holds all the readers, `antiword`, `catdoc` and fonts, but no model. To give it a config of
 your own, add `-v /full/path/to/extract.yaml:/app/config.yaml:ro` to `docker run`.
 
-There is also a compose file. It is made for Docker Desktop on a Mac, with the engine outside Docker:
-
-```bash
-docker compose -f docker/docker-compose.extract.mac.yml up -d --build
-docker exec letapis_extract python /usr/local/bin/health-gate    # READY: state=ok, readers=[...]
-```
-
-Use `--build` after every update too. The port is open to this machine only, and the container is
-limited to 3 GB of memory.
-
-Settings for your machine go to `docker/.env`; copy `docker/.env.example`. It names the port, the
-config file and the model. From Docker Desktop, a model server on the same machine is
-`http://host.docker.internal:8321/...`. If the server lists several models, set
-`LETAPIS_EXTRACT_MODEL__NAME` to the one it has loaded.
-
-When `pdf` acts, the gate also asks for its layout models. Download them first:
+When `pdf` acts, download its layout models first:
 
 ```bash
 docker exec letapis_extract python /usr/local/bin/preload-weights

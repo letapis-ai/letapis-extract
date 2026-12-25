@@ -49,7 +49,7 @@ def test_an_engine_on_the_event_channel_is_turned_away(client: TestClient) -> No
 @pytest.mark.parametrize("host", [
     "127.0.0.1:8100",  # beside the engine
     "192.0.2.10:8100", "[fd00::1]:8100",  # on another machine
-    "letapis_extract:8100",  # in one network of containers, as the compose file names it
+    "letapis_extract:8100",  # in one network of containers, as `docker run --name` names it
     "host.docker.internal:8100",  # the engine in a container, the service on its host
     "localhost:8100", f"{socket.gethostname()}:8100", "Reader.Example.Org",
 ])
