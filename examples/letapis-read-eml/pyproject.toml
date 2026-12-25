@@ -1,0 +1,13 @@
+[project]
+name = "letapis-read-eml"
+version = "0.1.0"
+description = "Mail messages (.eml) for letapis-extract"
+requires-python = ">=3.11"
+dependencies = ["letapis-extract"]
+
+[project.entry-points."letapis_extract.readers"]
+eml = "letapis_read_eml:manifest"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

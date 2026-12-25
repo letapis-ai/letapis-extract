@@ -1,0 +1,13 @@
+# Default config baked into the service image. A deployment bind-mounts the
+# operator's own config.yaml over /app/config.yaml, and this file is what
+# makes the image runnable standalone.
+#
+# The parts the deployment shape decides are pinned by env in the Dockerfile —
+# server host/port and the spool path (LETAPIS_EXTRACT_SPOOL__PATH=/data/spool,
+# the compose mount) — and env wins over any file, so a config without a spool
+# section still writes exactly onto the volume. What is left for this file is
+# the service's own choices: limits, heartbeat, readers routing. An empty (or
+# comment-only) file is valid: every section falls back to its default.
+# Above the worker rss of a 1226-page PDF read with models (2551 MiB). Either compose file sets its own number by env, to fit its mem_limit: over this rss the worker finishes its batch and exits.
+worker:
+  max_rss_mb: 2800

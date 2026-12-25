@@ -1,0 +1,97 @@
+# Sample config: copy it to ~/.config/letapis/extract.yaml and keep only what you change.
+# The file holds two things: the `reading` section, which belongs in the config.yaml of the
+# letapis engine, and the sections of the extractor itself.
+
+# --- for the engine: move this section to the engine's config.yaml, letapis 26.1224.1 or newer ---
+# The engine asks the extractor which formats it reads. `parsers` is for the formats the engine can
+# also read itself: a line here gives them to the extractor.
+reading:
+  url: http://127.0.0.1:8100
+  parsers:
+    ".pdf": extract
+    ".docx": extract
+
+# --- for the extractor ---
+server:
+  host: 127.0.0.1
+  port: 8100
+  names: []                        # names by which engines on other machines call it; an IP needs none
+
+spool:
+  path: ~/.letapis/extract/spool
+
+limits:
+  max_file_bytes: 104857600        # 100 MB; the engine checks its own limit before it sends
+  min_free_mb: 256                 # with less free space no new file is taken until there is room
+  max_bytes_per_page: 2097152      # per page of a PDF
+  # Bounds of the second pass, which turns the pictures inside a document into text: a document
+  # with a hundred pictures must not hold the worker. Over a bound a picture keeps the words the
+  # document itself carries, and meta.yaml gives the reason.
+  max_figures_per_doc: 150
+  min_figure_side: 32              # a smaller side is an icon or a logo, it is not read
+  figure_pass_timeout_s: 1500      # after it no new picture is begun; other files that need the
+                                   # model wait that long and one more read already begun
+  # The deadline of one read by a reader that calls a model. Such a call cannot be interrupted,
+  # so a read that overruns does not hold the worker: the picture gets the outcome `timeout`,
+  # the late result is dropped, the worker finishes what it has and leaves. It holds for a file
+  # and for the second pass alike, unless the reader names a deadline of its own, as `pictures`
+  # and `pdf` do.
+  heavy_read_timeout_s: 60
+  light_read_timeout_s: 300        # the same for readers without a model: Word, Excel, slides
+  # A PDF is read by a separate process that ends itself. Up to worker.concurrency of them run
+  # beside a worker of up to worker.max_rss_mb: together they must fit into the memory of the
+  # machine or the container.
+  read_process_timeout_s: 120
+  read_process_memory_mb: 512
+
+heartbeat:
+  worker_interval_s: 5
+  unhealthy_after_s: 30
+  status_tick_s: 30
+  heartbeat_max_s: 90
+
+worker:
+  concurrency: 2
+  # Over it the worker finishes its batch, leaves, and is started again. The model lives in a
+  # server of its own, so readers that call one need no higher ceiling.
+  max_rss_mb: 2048
+
+model:
+  # The vision model server for the readers that need one: an OpenAI-compatible
+  # /v1/chat/completions, for example http://127.0.0.1:8321/v1/chat/completions.
+  # Empty: there is no model, and those readers refuse with needs_runtime_unavailable. The refusal
+  # is a temporary one: the engine sends the file again, and it is read once a server is there.
+  url: ""
+  # The name the server knows the model by (--served-model-name in vLLM). Empty: the name of the
+  # default model's repository is sent, ibm-granite/granite-docling-v2-500m, which
+  # mlx_vlm.server on a Mac understands.
+  name: ""
+
+# A stronger model that describes the pictures inside documents. Scans and separate pictures stay
+# with `model`. Its server is taken to be shared with other work: a picture is sent only when the
+# server is free, and the text of the document is published at once.
+pictures_model:
+  # The root of the server, for example http://192.0.2.10:8731: /health and /v1/chat/completions
+  # are asked under it. Empty: there is no such model, and the pictures are read by the reader
+  # named for .png in readers.routing. Without one they stay marked `unavailable` until the
+  # document changes.
+  url: ""
+  # The name the server must give itself in its answers. No other name is trusted.
+  name: ""
+  # What the results call the model. Change it and the pictures are read again; a new name on the
+  # server alone does not do that. Empty: the same as `name`.
+  label: ""
+  # The most pixels in one picture, when the server's /health does not name its limit. A larger
+  # one is sent as a smaller copy, and the result keeps the original.
+  max_pixels: 3686400
+  busy_pause_s: 30       # the server is busy or away: ask again after so many seconds
+  call_timeout_s: 180    # how long to wait for the answer about one picture
+  attempts: 3            # tries for a picture that cannot be read
+  retry_pause_s: 600     # the pause between them
+
+readers:
+  # Who reads what. Empty: each reader takes the extensions it declares.
+  # Another PDF reader, with pictures and scans by a model:  ".pdf": [{reader: pdf}]
+  # Pictures, each extension on a line of its own:           ".png": [{reader: pictures}]
+  # Do not take an extension:                                ".xls": []
+  routing: {}
