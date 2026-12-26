@@ -11,7 +11,7 @@ that text. You can also run it on one file from the command line, without the en
 |---|---|---|
 | Word, Excel, PowerPoint | `.docx` `.xlsx` `.xlsm` `.pptx` | nothing more |
 | LibreOffice | `.odt` `.ods` `.odp` | nothing more; LibreOffice need not be installed |
-| Apple Pages, Numbers, Keynote | `.pages` `.numbers` `.key` | nothing more; the Apple programs need not be installed. The search does not find Keynote yet, see [Limits](#limits) |
+| Apple Pages, Numbers, Keynote | `.pages` `.numbers` `.key` | nothing more; the Apple programs need not be installed. The search finds Keynote from letapis `26.1226.1` on, see [Limits](#limits) |
 | Old Excel | `.xls` | nothing more |
 | Old Word | `.doc` | nothing more on macOS and in the container. Windows: not read |
 | PDF with text | `.pdf` | nothing more |
@@ -334,8 +334,9 @@ docker exec letapis_extract python /usr/local/bin/preload-weights
 - With less than 256 MB free on the disk, the service takes no new files and answers 507.
 - Macros in `.xlsm` are neither run nor shown.
 - A LibreOffice or Apple file with a password is refused: save it without one.
-- The search does not find Keynote documents yet: private keys have the same extension, `.key`, and the
-  engine gives no such file away. `letapis-extract read talk.key` prints the text of one.
+- The search finds Keynote documents from letapis `26.1226.1` on: that engine tells a document from a
+  private key, which has the same extension, `.key`, by its content, and sends only the document. With an
+  older engine `letapis-extract read talk.key` prints the text of one.
 - An Apple document kept as a folder is not read: the engine sees a folder and not a file. In Pages,
   Numbers or Keynote choose File → Advanced → Change File Type → Single File.
 - An office document of any kind is refused when one of its parts unpacks to more than 128 MB, or all
