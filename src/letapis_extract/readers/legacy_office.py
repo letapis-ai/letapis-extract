@@ -56,8 +56,9 @@ def manifest() -> ReaderManifest:
     return ReaderManifest(
         name="legacy_office",
         extensions=[".xls"],
-        # version 2: a file of today's Office under an old name is read, not called corrupt.
-        version=2,
+        # version 3: a file of today's Office under an old name has its footnotes, page headers
+        # and footers in the text; it is read by docling_office, whose own version is not seen here.
+        version=3,
         resource_class="light",
         requires=["xlrd"],
         build=build_reader,
@@ -68,8 +69,13 @@ def manifest() -> ReaderManifest:
 def manifest_doc() -> ReaderManifest:
     """The same reader for .doc, declared apart: it needs a program of the machine, and .xls does not."""
     return ReaderManifest(
-        name="legacy_word", extensions=[".doc"], version=1, resource_class="light",
-        build=build_reader, warm=need_converter,
+        name="legacy_word",
+        extensions=[".doc"],
+        # version 2: the same as version 3 of legacy_office.
+        version=2,
+        resource_class="light",
+        build=build_reader,
+        warm=need_converter,
     )
 
 

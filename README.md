@@ -1,6 +1,7 @@
 # letapis-extract
 
-Reads PDF, Word, Excel and PowerPoint files and gives back markdown.
+Reads PDF, Microsoft Office, LibreOffice and Apple Pages, Numbers and Keynote files and gives back
+markdown.
 
 It is the part of [letapis](https://github.com/letapis-ai/letapis-core) that opens binary files. The
 letapis engine sends it a file over HTTP, gets a folder with the text and the pictures, and indexes
@@ -9,6 +10,8 @@ that text. You can also run it on one file from the command line, without the en
 | Format | Extensions | What it needs |
 |---|---|---|
 | Word, Excel, PowerPoint | `.docx` `.xlsx` `.xlsm` `.pptx` | nothing more |
+| LibreOffice | `.odt` `.ods` `.odp` | nothing more; LibreOffice need not be installed |
+| Apple Pages, Numbers, Keynote | `.pages` `.numbers` `.key` | nothing more; the Apple programs need not be installed. The search does not find Keynote yet, see [Limits](#limits) |
 | Old Excel | `.xls` | nothing more |
 | Old Word | `.doc` | nothing more on macOS and in the container. Windows: not read |
 | PDF with text | `.pdf` | nothing more |
@@ -70,8 +73,8 @@ docker exec letapis_extract letapis-extract check
 docker run --rm --network "$NETWORK" curlimages/curl -s http://letapis_extract:8100/health
 ```
 
-The first prints `ok, reads .doc .docx .pdf .pptx .xls .xlsm .xlsx`, the second a page of JSON that
-begins with `"state":"ok"`. Go on to [Connect the engine](#connect-the-engine).
+The first prints `ok, reads .doc .docx .key .numbers .odp .ods .odt .pages .pdf .pptx .xls .xlsm .xlsx`,
+the second a page of JSON that begins with `"state":"ok"`. Go on to [Connect the engine](#connect-the-engine).
 
 **If the engine is not in a container,** add `-p 127.0.0.1:8100:8100` to `docker run`, and the engine
 finds the extractor at `http://127.0.0.1:8100`. The network is then not needed.
@@ -108,7 +111,7 @@ letapis-extract check    # in another terminal
 `check` names what the service reads and what is broken:
 
 ```
-ok, reads .doc .docx .pdf .pptx .xls .xlsm .xlsx
+ok, reads .doc .docx .key .numbers .odp .ods .odt .pages .pdf .pptx .xls .xlsm .xlsx
 ```
 
 The exit code is 0 while the service reads at least something, and 1 when it reads nothing: the
@@ -154,9 +157,8 @@ reading:
     ".docx": extract
 ```
 
-Then restart the engine. It asks the extractor which formats it reads, so there is no list to keep.
-The two lines are for the formats the engine can also read itself: with them the extractor reads those
-too, and loses less of the text.
+Then restart the engine. It asks the extractor which formats it reads; only the ones the engine can
+also read itself need a line here: with it the extractor reads them, and loses less of the text.
 
 **Did it work?** The engine's `/api/v1/health` has a row `extractor` under `dependencies`, and its
 `state` is `ok`. The engine then reads the documents in the folders it already watches, by itself. It
@@ -190,6 +192,12 @@ git pull
 uv tool install -c constraints.txt .
 ```
 
+If you installed it as `".[pdf]"`, write `".[pdf]"` instead of the dot here too: the plain dot takes the
+reader of scans away.
+
+Nothing changes in the engine: it asks the extractor again by itself, and reads the files of the formats
+that are new.
+
 ## Configure
 
 No config file is needed. To change something, copy
@@ -209,9 +217,9 @@ server:
 
 ### The engine is on another machine
 
-There is no login, so the service is careful about who asks. By default it listens on this machine
-only. It does not answer web pages, and it answers programs only when they call it by an IP address,
-`localhost`, the machine's own name or `host.docker.internal`. To let another machine in:
+There is no login. By default the service listens on this machine only. It does not answer web pages,
+and it answers programs only when they call it by an IP address, `localhost`, the machine's own name
+or `host.docker.internal`. To let another machine in:
 
 ```yaml
 server:
@@ -325,6 +333,24 @@ docker exec letapis_extract python /usr/local/bin/preload-weights
   above 2 GB.
 - With less than 256 MB free on the disk, the service takes no new files and answers 507.
 - Macros in `.xlsm` are neither run nor shown.
+- A LibreOffice or Apple file with a password is refused: save it without one.
+- The search does not find Keynote documents yet: private keys have the same extension, `.key`, and the
+  engine gives no such file away. `letapis-extract read talk.key` prints the text of one.
+- An Apple document kept as a folder is not read: the engine sees a folder and not a file. In Pages,
+  Numbers or Keynote choose File → Advanced → Change File Type → Single File.
+- An office document of any kind is refused when one of its parts unpacks to more than 128 MB, or all
+  of them to more than 512 MB, 300 MB for Apple; no setting changes that. An `.ods` gets there at about
+  a million cells, when the file itself may be only 8 MB.
+- An `.odt` or `.odp` holding a picture that compresses more than 200 times, a blank one for instance,
+  is refused as `corrupt_input`.
+- The page headers and footers of a document are printed once, after its text. A number of up to four
+  digits that stands alone or is set off by a tab is taken for the page number: alone it is left out,
+  and headers that differ in it only are printed once.
+- A hidden sheet of an `.ods` is read like the others.
+- In an `.odt`, footnotes are printed even when they were deleted with change tracking on or lie in a
+  hidden section. A text frame anchored to a page is not read.
+- In an `.ods`, a comment stands inside its cell, before the value.
+- Merged cells of Pages, Numbers and Keynote tables are not joined: the text stands in the first one.
 - A `.xls` of Excel 5.0/95 that does not name its code page is read as Latin-1.
 - Files and results stay in `~/.letapis/extract/spool`, closed to other users of the machine. The
   source of a refused file is deleted at once, the reason is kept for a week.
