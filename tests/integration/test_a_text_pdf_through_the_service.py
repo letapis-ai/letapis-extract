@@ -124,3 +124,21 @@ async def test_the_limits_of_a_reading_process_are_not_the_ones_in_the_config(
 
     [event] = spool.read_events(terminal_only=True)
     assert (event.state.value, event.reason) == (state, reason)
+
+
+async def test_the_meta_does_not_sign_the_text_nor_say_where_pages_begin(tmp_path: Path) -> None:
+    import hashlib
+
+    spool = SpoolLayout(tmp_path / "spool")
+    spool.ensure()
+    book = tmp_path / "book.pdf"
+    book.write_bytes(bookmarked_pdf([["Title page", "by nobody"], [], ["how it is"]], []))
+    _post(spool, "a0book", book)
+    await asyncio.wait_for(Executor(Settings(), spool)._take_and_run_batch(), GUARD_S)
+
+    result = spool.outbox / "a0book" / "result"
+    meta = yaml.safe_load((result / "meta.yaml").read_text(encoding="utf-8"))
+    laid = (result / "index.md").read_bytes()
+    assert meta.get("text_sha256") == hashlib.sha256(laid).hexdigest()
+    lines = laid.decode("utf-8").split("\n")
+    assert {page: lines[line - 1] for page, line in meta.get("page_lines", {}).items()} == {1: "Title page", 3: "how it is"}

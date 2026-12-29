@@ -1075,6 +1075,8 @@ class Executor:
             "reader": reader_name,
             "reader_version": reader_version,
             "sha256": spec.sha256,
+            # By it a text changed after it was laid is known.
+            "text_sha256": hashlib.sha256(outcome.markdown.encode("utf-8")).hexdigest(),
         }
         # Per-figure outcome (text | no_text | unavailable | skipped:<why> | timeout |
         # waiting | error | the reader's refusal code): «no text» and «not read» stay distinguishable
@@ -1099,6 +1101,12 @@ class Executor:
             meta["chapters"] = outcome.chapters
         if outcome.chapters_error:
             meta["chapters_error"] = outcome.chapters_error
+        if outcome.chapters_found is not None:
+            meta["chapters_found"] = outcome.chapters_found
+        if outcome.chapters_found_quiet:
+            meta["chapters_found_quiet"] = outcome.chapters_found_quiet
+        if outcome.page_lines:
+            meta["page_lines"] = outcome.page_lines
         # The hung picture of this pass, with its size — the record a hang is
         # analysed from. Absent when no read timed out.
         if figure_timeout:

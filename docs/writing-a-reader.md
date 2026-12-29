@@ -153,6 +153,8 @@ readers:
 | `pages` | how many pages the file has |
 | `pages_unread` | pages that gave no text: `{3: "no_text"}` |
 | `chapters` | `[{"title": ..., "level": 1, "page": 1, "line": 1}]`, `line` being the line of `markdown` |
+| `chapters_found` | chapters the reader worked out for a file that has none of its own: the same keys and `by`, how; `level` may be `None`. When there are none, `chapters_found_quiet` says why |
+| `page_lines` | the line of `markdown` each page begins on: `{1: 1, 3: 14}` |
 
 **`Refusal(code=..., message=...)`** when there is none:
 

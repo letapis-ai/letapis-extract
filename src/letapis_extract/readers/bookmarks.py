@@ -29,15 +29,9 @@ class TooMuch(ValueError):
 def chapters(document, texts: dict[int, str]) -> list[dict]:
     """Title, level from 1, page from 1 and line of every bookmark, in the order of the file.
 
-    `texts` holds the text of each page that has any, by number; the pages stand in the result
-    in that order with one empty line between them. No page — the bookmark has no target here.
+    `texts` holds the text of each page that has any, by number. No page — the bookmark has no target here.
     """
-    begins, line = {}, 1
-    for number, text in texts.items():
-        begins[number] = line
-        line += text.count("\n") + 2
-    pages: dict[int, _Lines] = {}
-    after: dict[int, int] = {}  # where the search goes on for the next bookmark of the same page
+    places = Places(texts)
     nameless: list[int] = []  # levels of the bookmarks above that have no title and are left out
     found, letters = [], 0
     for bookmark in document.get_toc(max_depth=sys.maxsize):
@@ -52,16 +46,42 @@ def chapters(document, texts: dict[int, str]) -> list[dict]:
         if len(found) == MOST_CHAPTERS or letters > MOST_LETTERS:
             raise TooMuch(f"over {MOST_CHAPTERS} chapters or {MOST_LETTERS} letters in their titles")
         page = _page(bookmark, len(document))
-        line = begins.get(page)
-        if line is not None:
-            if page not in pages:
-                pages[page] = _Lines(texts[page])
-            row = pages[page].heading(title, after.get(page, 0))
-            if row is not None:
-                after[page] = row + 1
-                line += row
-        found.append({"title": title, "level": level - len(nameless), "page": page, "line": line})
+        found.append({"title": title, "level": level - len(nameless), "page": page, "line": places.line(page, title)})
     return found
+
+
+def page_lines(texts: dict[int, str]) -> dict[int, int]:
+    """The line of the result each page begins on, from 1; the pages stand in it with one empty line between them."""
+    begins, line = {}, 1
+    for number, text in texts.items():
+        begins[number] = line
+        line += text.count("\n") + 2
+    return begins
+
+
+class Places:
+    """Where the headings stand in the result, asked for in the order of the document."""
+
+    def __init__(self, texts: dict[int, str]):
+        self._texts = texts
+        self._begins = page_lines(texts)
+        self._pages: dict[int, Lines] = {}
+        self._after: dict[int, int] = {}  # where the search goes on for the next title of the same page
+
+    def line(self, page: int | None, *titles: str) -> int | None:
+        """The line of the first of the titles that is met, all of them of one heading, or the first line of the
+        page without it; None when the page has no text."""
+        begin = self._begins.get(page)
+        if begin is None:
+            return None
+        if page not in self._pages:
+            self._pages[page] = Lines(self._texts[page])
+        start = self._after.get(page, 0)
+        row = next((row for t in titles if (row := self._pages[page].heading(t, start)) is not None), None)
+        if row is None:
+            return begin
+        self._after[page] = row + 1
+        return begin + row
 
 
 def _title(bookmark) -> str:
@@ -87,7 +107,7 @@ def _page(bookmark, count: int) -> int | None:
     return index + 1 if index is not None and index < count else None
 
 
-def _flat(text: str) -> str:
+def flat(text: str) -> str:
     return re.sub(r"[\W_]+", "", text).lower()
 
 
@@ -98,12 +118,12 @@ def _whole(title: str) -> re.Pattern:
     return re.compile(f"(?<!{edge(title[0])}){between}(?!{edge(title[-1])})", re.I)
 
 
-class _Lines:
-    """The lines of a page, searched as one string: a page may have thousands, and as many bookmarks."""
+class Lines:
+    """The lines of a page or of a book, searched as one string: a page may have thousands, and as many bookmarks."""
 
     def __init__(self, text: str):
         self._raw = text.split("\n")
-        rows = self._rows = [_flat(row) for row in self._raw]
+        rows = self._rows = [flat(row) for row in self._raw]
         self._parted = "\n" + "\n".join(rows) + "\n"
         self._joined = "".join(rows)
         self._in_parted, self._in_joined = [], []  # where each row begins
@@ -118,10 +138,10 @@ class _Lines:
         """The row the title stands on: alone, else with little beside it, else at the beginning of a few.
         Of several, the first from `start` on, else the first of all."""
         cut = len(title) == LONGEST_TITLE
-        title = _flat(title)
+        title = flat(title)
         if not title:
             return None
-        for rows in (self._alone(title), self._with_little(title), self._begins(title, cut)):
+        for rows in (self.alone(title), self.with_little(title), self._begins(title, cut)):
             first = None
             for row in rows:
                 if row >= start:
@@ -131,13 +151,13 @@ class _Lines:
                 return first
         return None
 
-    def _alone(self, title: str) -> Iterator[int]:
+    def alone(self, title: str) -> Iterator[int]:
         at = self._parted.find(f"\n{title}\n")
         while at >= 0:
             yield bisect_right(self._in_parted, at + 1) - 1
             at = self._parted.find(f"\n{title}\n", at + 1)
 
-    def _with_little(self, title: str) -> Iterator[int]:
+    def with_little(self, title: str) -> Iterator[int]:
         whole, at = _whole(title), self._parted.find(title)
         while at >= 0:
             row = bisect_right(self._in_parted, at) - 1

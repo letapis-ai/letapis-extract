@@ -308,7 +308,12 @@ text:
 | `error` | the reader failed on it, details are in the log |
 
 `pictures_not_taken` counts the large pictures left out, by page. `chapters` are the bookmarks of the
-PDF, each with its page and its line in `index.md`.
+PDF, each with its page and its line in `index.md`. When a PDF has no bookmarks, its chapters are taken
+from the printed table of contents, or from the numbered headings if there is no such table. They stand
+apart, in `chapters_found`, and `by` says how each was found: `contents` is a line of the table,
+`letters` is a heading known by its size and font, and a book with a table may have such headings too.
+When nothing is found, `chapters_found_quiet` says why. `page_lines` gives the line each page begins
+on, and `text_sha256` is the checksum of `index.md` as it was laid.
 
 Two things are left out without a word: pictures in `.doc` and `.xls`, of which only the text is
 read, and small pictures in a PDF, under 1 or 2 % of the page.

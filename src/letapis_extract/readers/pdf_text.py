@@ -20,7 +20,7 @@ from pathlib import Path
 
 EXTENSIONS = [".pdf"]
 DEADLINE_S = 120.0
-# Given to the chapters after the text is safe on the disk.
+# Given to the chapters, read and then looked for, after the text is safe on the disk.
 CHAPTERS_S = 20.0
 MEMORY_MB = 512
 # Below this share of the page a raster is an icon or a logo.
@@ -29,7 +29,7 @@ WATCH_S = 0.1
 # Added for the parent's own timeout, which matters only when the child cannot watch itself.
 GRACE_S = 5.0
 
-VERSION = 4
+VERSION = 5
 BROKEN_FILE, OUT_OF_TIME, OUT_OF_MEMORY, ORPHANED, NO_LIBRARY, REPLACED = 3, 4, 5, 6, 7, 8
 
 
@@ -90,7 +90,7 @@ class PdfTextReader:
             code = OUT_OF_TIME
         found = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
         if found.get("pages") and code != 0:  # it ended over the chapters, and the text was safe
-            found["chapters_error"] = _why_no_chapters(code, self.chapters_s, self.memory_mb)
+            found = settled(found, code, self.chapters_s, self.memory_mb)
             code = 0
         if code == REPLACED:
             raise ReaderReplaced(f"pdf_text on the disk is not version {self.version}, by which this worker reads")
@@ -107,9 +107,22 @@ class PdfTextReader:
             pages=found["count"],
             chapters=found["chapters"],
             chapters_error=found["chapters_error"],
+            chapters_found=found["chapters_found"],
+            chapters_found_quiet=found["chapters_found_quiet"],
+            page_lines={int(number): line for number, line in found["page_lines"].items()},
             pages_unread={int(number): why for number, why in found["unread"].items()},
             pictures_left={int(number): count for number, count in found["pictures"].items()},
         )
+
+
+def settled(found: dict, code: int, seconds: float, memory_mb: int) -> dict:
+    """What a process ended over the chapters leaves: bookmarks not read, or read and the search without them cut."""
+    why = _why_no_chapters(code, seconds, memory_mb)
+    if found["chapters"] is None:
+        return found | {"chapters_error": found["chapters_error"] or why}
+    if not found["chapters"] and found.get("chapters_found") is None:
+        return found | {"chapters_found": [], "chapters_found_quiet": why}
+    return found
 
 
 def _why_no_chapters(code: int, seconds: float, memory_mb: int) -> str:
@@ -159,10 +172,13 @@ def clean(text: str) -> str:
     return re.sub(r"^( {0,3})(?=#{1,6}(?:\s|$)|=+\s*$|-+\s*$)", r"\1\\", text, flags=re.M).strip()
 
 
-def extract(path: str) -> tuple[dict, Callable[[], dict]]:
-    """What the pages say, and the way to the chapters, which may cost more than the text."""
+def extract(path: str) -> tuple[dict, Callable[[], dict], Callable[[], dict]]:
+    """What the pages say, the way to the bookmarks and the way to look for chapters without them:
+    either may cost more than the text."""
     import pypdfium2 as pdfium
     import pypdfium2.raw as raw
+
+    from letapis_extract.readers.bookmarks import page_lines
 
     texts, unread, pictures = {}, {}, {}
     document = pdfium.PdfDocument(path)
@@ -193,8 +209,9 @@ def extract(path: str) -> tuple[dict, Callable[[], dict]]:
             pictures[number] = large
         page.close()
     found = {"pages": list(texts.values()), "unread": unread, "pictures": pictures,
-             "count": len(document), "chapters": None, "chapters_error": None}
-    return found, partial(_chapters, document, texts)
+             "count": len(document), "page_lines": page_lines(texts), "chapters": None, "chapters_error": None,
+             "chapters_found": None, "chapters_found_quiet": None}
+    return found, partial(_chapters, document, texts), partial(_look_for_chapters, document, texts)
 
 
 def _chapters(document, texts: dict[int, str]) -> dict:
@@ -204,6 +221,16 @@ def _chapters(document, texts: dict[int, str]) -> dict:
         return {"chapters": chapters(document, texts)}
     except Exception as exc:  # the chapters never cost the file its text
         return {"chapters_error": f"{type(exc).__name__}: {exc}"[:300]}
+
+
+def _look_for_chapters(document, texts: dict[int, str]) -> dict:
+    from letapis_extract.readers.found_chapters import find
+
+    try:
+        chapters, quiet = find(document, texts)
+    except Exception as exc:  # nor does the search for them
+        chapters, quiet = [], f"{type(exc).__name__}: {exc}"[:300]
+    return {"chapters_found": chapters, "chapters_found_quiet": quiet}
 
 
 def _share(page, item) -> float:
@@ -266,7 +293,7 @@ def _read(path: str, out: str, deadline_s: str, memory_mb: str, worker: str, cha
     until = [time.monotonic() + float(deadline_s)]
     threading.Thread(target=_watch, args=(until, int(memory_mb), parent), daemon=True).start()
     try:
-        found, chapters = extract(path)
+        found, chapters, look_for_chapters = extract(path)
     except PdfiumError as exc:
         _write(out, {"error": f"{type(exc).__name__}: {exc}"})
         return BROKEN_FILE
@@ -274,7 +301,10 @@ def _read(path: str, out: str, deadline_s: str, memory_mb: str, worker: str, cha
     if not found["pages"]:  # no text for a chapter to lead to, and the file is refused
         return 0
     until[0] = time.monotonic() + float(chapters_s)
-    _write(out, found | chapters())
+    found |= chapters()
+    _write(out, found)
+    if found["chapters"] == []:
+        _write(out, found | look_for_chapters())
     return 0
 
 

@@ -99,6 +99,12 @@ class ResultFolder:
     # {title, level, page, line of `markdown`}, all from 1; [] — the file has none, None — not looked at or failed.
     chapters: list[dict] | None = None
     chapters_error: str | None = None
+    # Chapters the reader found by itself in a file that has none of its own: `level` may be None, `by` says how.
+    # None — not looked for; [] — `chapters_found_quiet` says why there are none.
+    chapters_found: list[dict] | None = None
+    chapters_found_quiet: str | None = None
+    # Page from 1 -> its first line of `markdown`, from 1; a page without text is not there.
+    page_lines: dict[int, int] = field(default_factory=dict)
     # Pages that gave no text: number from 1 -> reason code; `empty` — blank, or its contents are lost.
     pages_unread: dict[int, str] = field(default_factory=dict)
     # Large pictures the reader did not take: page number from 1, or 0 for an unknown page -> how many.
