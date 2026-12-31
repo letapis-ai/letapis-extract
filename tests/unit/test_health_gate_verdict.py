@@ -30,9 +30,14 @@ def test_verdict_accepts_only_state_ok_with_every_reader_the_image_ships():
     ok, why = gate.verdict({
         "state": "ok",
         "readers": [
+            {"name": "binary_workbook", "version": 1},
+            {"name": "djvu", "version": 1},
             {"name": "docling_office", "version": 3},
+            {"name": "epub", "version": 1},
             {"name": "legacy_office", "version": 1},
+            {"name": "legacy_slides", "extensions": [".ppt"], "version": 1},
             {"name": "legacy_word", "version": 1},
+            {"name": "mobi", "version": 1},
             {"name": "pictures", "version": 2},
             {"name": "pdf_text", "version": 1},
         ],
@@ -44,14 +49,17 @@ def test_verdict_accepts_only_state_ok_with_every_reader_the_image_ships():
 
 
 def test_verdict_rejects_ok_state_missing_the_heavy_readers():
-    """The image ships all six readers; a deploy that ends without the heavy
+    """The image ships all eleven readers; a deploy that ends without the heavy
     ones installed a container whose picture, scan and PDF tasks all refuse —
     readiness must not be declared for it."""
     gate = _load_gate()
     ok, why = gate.verdict({
         "state": "ok",
         "readers": [
+            {"name": "binary_workbook", "version": 1},
+            {"name": "djvu", "version": 1},
             {"name": "docling_office", "version": 3},
+            {"name": "epub", "version": 1},
             {"name": "legacy_office", "version": 1},
         ],
     })
@@ -76,7 +84,10 @@ def test_verdict_rejects_unhealthy_state_even_with_readers():
     ok, why = gate.verdict({
         "state": "unhealthy",
         "readers": [
+            {"name": "binary_workbook", "version": 1},
+            {"name": "djvu", "version": 1},
             {"name": "docling_office", "version": 3},
+            {"name": "epub", "version": 1},
             {"name": "legacy_office", "version": 1},
         ],
     })
@@ -96,9 +107,14 @@ def test_verdict_rejects_an_empty_payload():
 _HEALTHY_PAYLOAD = {
     "state": "ok",
     "readers": [
+        {"name": "djvu", "extensions": [".djvu"], "version": 1},
         {"name": "docling_office", "extensions": [".xlsx"], "version": 3},
+        {"name": "epub", "extensions": [".epub"], "version": 1},
         {"name": "legacy_office", "extensions": [".xls"], "version": 1},
+        {"name": "binary_workbook", "extensions": [".xlsb"], "version": 1},
+        {"name": "legacy_slides", "extensions": [".ppt"], "version": 1},
         {"name": "legacy_word", "extensions": [".doc"], "version": 1},
+        {"name": "mobi", "extensions": [".mobi"], "version": 1},
         {"name": "pictures", "extensions": [".png"], "version": 2},
         {"name": "pdf_text", "extensions": [".pdf"], "version": 1},
     ],

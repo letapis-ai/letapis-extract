@@ -29,7 +29,7 @@ from pathlib import Path
 #: Every reader this image exists to serve; a deploy that ends without one of
 #: them installed a container that cannot do its job — the heavy readers'
 #: picture, scan and PDF tasks all refuse with needs_runtime_unavailable.
-REQUIRED_READERS = ("docling_office", "legacy_office", "legacy_word", "pictures", "pdf", "pdf_text")
+REQUIRED_READERS = ("binary_workbook", "djvu", "docling_office", "epub", "legacy_office", "legacy_slides", "legacy_word", "mobi", "pictures", "pdf", "pdf_text")
 
 DEFAULT_URL = "http://localhost:8100/health"
 

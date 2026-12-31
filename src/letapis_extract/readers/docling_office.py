@@ -3,8 +3,8 @@
 The manifest declares what this reader covers, because extensions are the
 source of truth for the ext→reader map.
 
-.xlsm rides the same path: Docling reads it as InputFormat.XLSX, and the macro
-part is never executed or read — the output carries sheets and comments only.
+The files with macros ride the same path, Docling reads them as the ones without:
+the macro part is never executed or read.
 
 The boundary between environment and file lives in one place: read() runs the
 environment half (every import plus the converter build) inside one try —
@@ -28,13 +28,13 @@ from types import SimpleNamespace
 
 from letapis_extract.readers.base import Figure, ReaderManifest, Refusal, ResultFolder
 from letapis_extract.readers.docling_tall_tables import repair, tall_table_refusal
-from letapis_extract.readers.zipped_document import has_a_password, with_list_headers
+from letapis_extract.readers.zipped_document import as_presentation, has_a_password, with_list_headers
 
 log = logging.getLogger(__name__)
 
 PROTOCOL_VERSION = 1
 
-MICROSOFT = [".xlsx", ".xlsm", ".pptx", ".docx"]
+MICROSOFT = [".xlsx", ".xlsm", ".pptx", ".pptm", ".ppsx", ".docx", ".docm"]
 LIBREOFFICE = [".odt", ".ods", ".odp"]
 APPLE = [".pages", ".numbers", ".key"]
 SPREADSHEETS = (".xlsx", ".xlsm", ".ods", ".numbers")
@@ -174,7 +174,7 @@ class DoclingOfficeReader:
         try:
             # File: convert and serialize this document with the bound symbols.
             source = path
-            if suffix not in MICROSOFT and zipfile.is_zipfile(path):
+            if suffix == ".ppsx" or (suffix not in MICROSOFT and zipfile.is_zipfile(path)):
                 source = _looked_into(path, Path(workdir), suffix, loaded)
                 if isinstance(source, Refusal):
                     return source
@@ -212,6 +212,8 @@ def _looked_into(path: Path, workdir: Path, suffix: str, loaded) -> Path | Refus
             return Refusal(code="too_big", message=_what_is_too_big(package.infolist(), loaded.unpacked_limits))
         if has_a_password(package):
             return Refusal(code="corrupt_input", message=f"{path.name}: protected by a password")
+        if suffix == ".ppsx":
+            return as_presentation(package, path, workdir)
         return with_list_headers(package, path, workdir) if suffix in LIBREOFFICE else path
 
 

@@ -1,4 +1,4 @@
-# letapis-extract — the reading service as a container. All six readers ship
+# letapis-extract — the reading service as a container. All eleven readers ship
 # in this image. No model in it: the office readers (docling_office,
 # legacy_office, legacy_word) and pdf_text read without one; the heavy readers (pictures, pdf) act only when
 # the config names them in readers.routing, and call a
@@ -10,6 +10,7 @@
 # The image is built on the machine where it runs, no registry involved.
 FROM python:3.12-slim-bookworm
 
+# djvulibre-bin, libmobi-tools: djvutxt, djvused and mobitool, the djvu and mobi readers call them.
 # antiword + catdoc: the legacy_word reader shells out to them for .doc on
 # Linux (readers/legacy_office.py CONVERTERS_BY_PLATFORM). fontconfig +
 # Liberation/DejaVu: without fonts pdfium draws .notdef squares and a reader
@@ -18,9 +19,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         antiword \
         catdoc \
         curl \
+        djvulibre-bin \
         fontconfig \
         fonts-dejavu-core \
         fonts-liberation \
+        libmobi-tools \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

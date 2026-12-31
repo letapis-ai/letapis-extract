@@ -1,7 +1,7 @@
 # letapis-extract
 
-Reads PDF, Microsoft Office, LibreOffice and Apple Pages, Numbers and Keynote files and gives back
-markdown.
+Reads PDF, Microsoft Office, LibreOffice, Apple Pages, Numbers and Keynote files and EPUB books and
+gives back markdown.
 
 It is the part of [letapis](https://github.com/letapis-ai/letapis-core) that opens binary files. The
 letapis engine sends it a file over HTTP, gets a folder with the text and the pictures, and indexes
@@ -9,8 +9,12 @@ that text. You can also run it on one file from the command line, without the en
 
 | Format | Extensions | What it needs |
 |---|---|---|
-| Word, Excel, PowerPoint | `.docx` `.xlsx` `.xlsm` `.pptx` | nothing more |
+| Word, Excel, PowerPoint | `.docx` `.docm` `.xlsx` `.xlsm` `.xlsb` `.pptx` `.pptm` `.ppsx` | nothing more |
 | LibreOffice | `.odt` `.ods` `.odp` | nothing more; LibreOffice need not be installed |
+| EPUB books | `.epub` | nothing more; the chapters are those of the book's own contents; pictures are counted, not read. A protected book is not read |
+| DjVu books | `.djvu` | the programs of DjVuLibre: `brew install djvulibre`, on Linux `djvulibre-bin`; in the container already. Windows: not read. Only the text layer: a scan without one is not read. A damaged page is named in `pages_unread`, a cut file is refused whole |
+| Kindle books | `.mobi` `.azw3` | the program `mobitool` of libmobi: `brew install libmobi`, on Linux `libmobi-tools`; in the container already. Windows: not read. A protected book is not read |
+| Old PowerPoint | `.ppt` | nothing more; slides, notes and comments; pictures are counted, not read. A protected one is not read |
 | Apple Pages, Numbers, Keynote | `.pages` `.numbers` `.key` | nothing more; the Apple programs need not be installed. The search finds Keynote from letapis `26.1226.1` on, see [Limits](#limits) |
 | Old Excel | `.xls` | nothing more |
 | Old Word | `.doc` | nothing more on macOS and in the container. Windows: not read |
@@ -73,7 +77,7 @@ docker exec letapis_extract letapis-extract check
 docker run --rm --network "$NETWORK" curlimages/curl -s http://letapis_extract:8100/health
 ```
 
-The first prints `ok, reads .doc .docx .key .numbers .odp .ods .odt .pages .pdf .pptx .xls .xlsm .xlsx`,
+The first prints `ok, reads .azw3 .djvu .doc .docm .docx .epub .key .mobi .numbers .odp .ods .odt .pages .pdf .ppsx .ppt .pptm .pptx .xls .xlsb .xlsm .xlsx`,
 the second a page of JSON that begins with `"state":"ok"`. Go on to [Connect the engine](#connect-the-engine).
 
 **If the engine is not in a container,** add `-p 127.0.0.1:8100:8100` to `docker run`, and the engine
@@ -111,7 +115,7 @@ letapis-extract check    # in another terminal
 `check` names what the service reads and what is broken:
 
 ```
-ok, reads .doc .docx .key .numbers .odp .ods .odt .pages .pdf .pptx .xls .xlsm .xlsx
+ok, reads .azw3 .djvu .doc .docm .docx .epub .key .mobi .numbers .odp .ods .odt .pages .pdf .ppsx .ppt .pptm .pptx .xls .xlsb .xlsm .xlsx
 ```
 
 The exit code is 0 while the service reads at least something, and 1 when it reads nothing: the
@@ -297,7 +301,8 @@ a later revision of the result.
 `fig_N.md` keeps two sources apart: `Labels in the document` are words the file itself carries, and
 `Read by the model` is what a model saw.
 
-`meta.yaml` names what it knows to be missing. For a PDF, `pages_unread` says which pages gave no
+`meta.yaml` names what it knows to be missing. The `chapters` of an EPUB are its table of contents, with
+no page number. For a PDF, `pages_unread` says which pages gave no
 text:
 
 | Reason | The page |
@@ -307,7 +312,8 @@ text:
 | `corrupt_input` | did not open |
 | `error` | the reader failed on it, details are in the log |
 
-`pictures_not_taken` counts the large pictures left out, by page. `chapters` are the bookmarks of the
+`pictures_not_taken` counts the large pictures left out, by page, and the pictures of `.epub`,
+`.mobi`, `.azw3`, `.ppt` and `.xlsb`, which are not read. `chapters` are the bookmarks of the
 PDF, each with its page and its line in `index.md`. When a PDF has no bookmarks, its chapters are taken
 from the printed table of contents, or from the numbered headings if there is no such table. They stand
 apart, in `chapters_found`, and `by` says how each was found: `contents` is a line of the table,
@@ -337,7 +343,7 @@ docker exec letapis_extract python /usr/local/bin/preload-weights
 - Each PDF is read by a process of its own, up to 120 seconds and 512 MB. The worker restarts itself
   above 2 GB.
 - With less than 256 MB free on the disk, the service takes no new files and answers 507.
-- Macros in `.xlsm` are neither run nor shown.
+- Macros in `.docm`, `.pptm` and `.xlsm` are neither run nor shown.
 - A LibreOffice or Apple file with a password is refused: save it without one.
 - The search finds Keynote documents from letapis `26.1226.1` on: that engine tells a document from a
   private key, which has the same extension, `.key`, by its content, and sends only the document. With an
@@ -395,5 +401,6 @@ uv export --frozen --no-dev --extra pdf --no-emit-project --no-hashes --no-annot
 
 [MIT](LICENSE). The libraries it installs have licenses of their own. One to know about if you build
 a bundle for others: on Apple silicon the `[pdf]` extra installs `opencv-python-headless`, whose
-wheel carries a build of FFmpeg under GPL version 3. `antiword` and `catdoc` are GPL programs; they
-are not part of this repository and are called as separate processes.
+wheel carries a build of FFmpeg under GPL version 3. `antiword`, `catdoc` and the programs of DjVuLibre are GPL and
+`mobitool` of libmobi is an LGPL one; they are not part of this repository and are called as separate
+processes.
