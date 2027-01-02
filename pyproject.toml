@@ -18,6 +18,7 @@ dependencies = [
     "xlrd>=2.0",
     "python-calamine>=0.6,<1",
     "pypdfium2>=4.30,<6",
+    "ezdwg>=0.24,<0.25",
 ]
 
 [project.optional-dependencies]
@@ -62,6 +63,7 @@ binary_workbook = "letapis_extract.readers.binary_workbook:manifest"
 epub = "letapis_extract.readers.epub:manifest"
 mobi = "letapis_extract.readers.mobi:manifest"
 djvu = "letapis_extract.readers.djvu:manifest"
+dwg = "letapis_extract.readers.dwg:manifest"
 legacy_slides = "letapis_extract.readers.legacy_slides:manifest"
 pdf = "letapis_extract.readers.pdf:manifest"
 pdf_text = "letapis_extract.readers.pdf_text:manifest"

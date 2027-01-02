@@ -18,6 +18,7 @@ that text. You can also run it on one file from the command line, without the en
 | Apple Pages, Numbers, Keynote | `.pages` `.numbers` `.key` | nothing more; the Apple programs need not be installed. The search finds Keynote from letapis `26.1226.1` on, see [Limits](#limits) |
 | Old Excel | `.xls` | nothing more |
 | Old Word | `.doc` | nothing more on macOS and in the container. Windows: not read |
+| CAD drawings | `.dwg` | nothing more; the `ezdwg` package reads it, already in the install. The text of every sheet — inscriptions, the content of the blocks inserted in it, attribute values, table text without cell splitting; geometry is not read. A drawing without text is refused. The search finds drawings from letapis `27.102.2` on, see [Limits](#limits) |
 | PDF with text | `.pdf` | nothing more |
 | Scans, pictures inside a PDF | `.pdf` | the `[pdf]` extra and a vision model |
 | Pictures | `.png` `.jpg` and others | a vision model |
@@ -77,7 +78,7 @@ docker exec letapis_extract letapis-extract check
 docker run --rm --network "$NETWORK" curlimages/curl -s http://letapis_extract:8100/health
 ```
 
-The first prints `ok, reads .azw3 .djvu .doc .docm .docx .epub .key .mobi .numbers .odp .ods .odt .pages .pdf .ppsx .ppt .pptm .pptx .xls .xlsb .xlsm .xlsx`,
+The first prints `ok, reads .azw3 .djvu .doc .docm .docx .dwg .epub .key .mobi .numbers .odp .ods .odt .pages .pdf .ppsx .ppt .pptm .pptx .xls .xlsb .xlsm .xlsx`,
 the second a page of JSON that begins with `"state":"ok"`. Go on to [Connect the engine](#connect-the-engine).
 
 **If the engine is not in a container,** add `-p 127.0.0.1:8100:8100` to `docker run`, and the engine
@@ -115,7 +116,7 @@ letapis-extract check    # in another terminal
 `check` names what the service reads and what is broken:
 
 ```
-ok, reads .azw3 .djvu .doc .docm .docx .epub .key .mobi .numbers .odp .ods .odt .pages .pdf .ppsx .ppt .pptm .pptx .xls .xlsb .xlsm .xlsx
+ok, reads .azw3 .djvu .doc .docm .docx .dwg .epub .key .mobi .numbers .odp .ods .odt .pages .pdf .ppsx .ppt .pptm .pptx .xls .xlsb .xlsm .xlsx
 ```
 
 The exit code is 0 while the service reads at least something, and 1 when it reads nothing: the
@@ -348,6 +349,9 @@ docker exec letapis_extract python /usr/local/bin/preload-weights
 - The search finds Keynote documents from letapis `26.1226.1` on: that engine tells a document from a
   private key, which has the same extension, `.key`, by its content, and sends only the document. With an
   older engine `letapis-extract read talk.key` prints the text of one.
+- The search finds DWG drawings from letapis `27.102.2` on: that engine sends `.dwg` files to the
+  extractor without a line in your config. With an older engine `letapis-extract read plan.dwg`
+  prints the text of one.
 - An Apple document kept as a folder is not read: the engine sees a folder and not a file. In Pages,
   Numbers or Keynote choose File → Advanced → Change File Type → Single File.
 - An office document of any kind is refused when one of its parts unpacks to more than 128 MB, or all

@@ -109,6 +109,8 @@ class ResultFolder:
     pages_unread: dict[int, str] = field(default_factory=dict)
     # Large pictures the reader did not take: page number from 1, or 0 for an unknown page -> how many.
     pictures_left: dict[int, int] = field(default_factory=dict)
+    # Kinds of text a decoder failure lost, in words a reader understands; empty — nothing lost.
+    text_lost: list[str] = field(default_factory=list)
 
 
 @dataclass

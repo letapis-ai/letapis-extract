@@ -1101,6 +1101,8 @@ class Executor:
             meta["chapters"] = outcome.chapters
         if outcome.chapters_error:
             meta["chapters_error"] = outcome.chapters_error
+        if outcome.text_lost:
+            meta["text_lost"] = list(outcome.text_lost)
         if outcome.chapters_found is not None:
             meta["chapters_found"] = outcome.chapters_found
         if outcome.chapters_found_quiet:

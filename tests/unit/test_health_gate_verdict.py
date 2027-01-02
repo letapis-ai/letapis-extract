@@ -33,6 +33,7 @@ def test_verdict_accepts_only_state_ok_with_every_reader_the_image_ships():
             {"name": "binary_workbook", "version": 1},
             {"name": "djvu", "version": 1},
             {"name": "docling_office", "version": 3},
+            {"name": "dwg", "version": 1},
             {"name": "epub", "version": 1},
             {"name": "legacy_office", "version": 1},
             {"name": "legacy_slides", "extensions": [".ppt"], "version": 1},
@@ -49,7 +50,7 @@ def test_verdict_accepts_only_state_ok_with_every_reader_the_image_ships():
 
 
 def test_verdict_rejects_ok_state_missing_the_heavy_readers():
-    """The image ships all eleven readers; a deploy that ends without the heavy
+    """The image ships all twelve readers; a deploy that ends without the heavy
     ones installed a container whose picture, scan and PDF tasks all refuse —
     readiness must not be declared for it."""
     gate = _load_gate()
@@ -109,6 +110,7 @@ _HEALTHY_PAYLOAD = {
     "readers": [
         {"name": "djvu", "extensions": [".djvu"], "version": 1},
         {"name": "docling_office", "extensions": [".xlsx"], "version": 3},
+        {"name": "dwg", "extensions": [".dwg"], "version": 1},
         {"name": "epub", "extensions": [".epub"], "version": 1},
         {"name": "legacy_office", "extensions": [".xls"], "version": 1},
         {"name": "binary_workbook", "extensions": [".xlsb"], "version": 1},

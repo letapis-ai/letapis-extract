@@ -15,6 +15,7 @@ docling-ibm-models==4.0.6
 docling-parse==7.29.1
 docling-slim==2.159.1
 et-xmlfile==2.0.0
+ezdwg==0.24.0
 fastapi==0.165.2
 filelock==4.4.1
 filetype==1.2.0

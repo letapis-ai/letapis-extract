@@ -1,4 +1,4 @@
-# letapis-extract — the reading service as a container. All eleven readers ship
+# letapis-extract — the reading service as a container. All twelve readers ship
 # in this image. No model in it: the office readers (docling_office,
 # legacy_office, legacy_word) and pdf_text read without one; the heavy readers (pictures, pdf) act only when
 # the config names them in readers.routing, and call a

@@ -53,6 +53,8 @@ def _left_out(outcome) -> list[str]:
         said.append(f"words found on pictures, not in this text: {_first([f'fig_{index}' for index in apart])}")
     if outcome.chapters_error:
         said.append(f"chapters were not read: {outcome.chapters_error}")
+    if outcome.text_lost:
+        said.append(f"text that was not read: {_first(outcome.text_lost)}")
     return said
 
 
